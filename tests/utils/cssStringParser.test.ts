@@ -93,6 +93,12 @@ describe('parseCssDeclarations', () => {
         ]);
     });
 
+    it('does not let the opening asterisk close a comment', () => {
+        expect(declarationsOf('`\n  /*/ color: red; */\n  padding: 8px;\n`')).toMatchObject([
+            { property: 'padding', value: '8px' },
+        ]);
+    });
+
     it('ignores text that is not a declaration', () => {
         expect(declarationsOf('`\n  100%;\n  color:;\n  1px: 2px;\n`')).toEqual([]);
     });

@@ -68,6 +68,14 @@ ruleTester.run('no-hardcoded-colors', rule, {
     ],
     invalid: [
         {
+            code: '<Box style={{ color: on ? "#f00" : "blue", borderColor: x || "#123456" }} />',
+            errors: [
+                { messageId: 'hardcodedColor', data: { value: '#f00' } },
+                { messageId: 'hardcodedColor', data: { value: 'blue' } },
+                { messageId: 'hardcodedColor', data: { value: '#123456' } },
+            ],
+        },
+        {
             code: '<Box sx={{ color: "#ff0000" }} />',
             errors: [{ messageId: 'hardcodedColor', data: { value: '#ff0000' } }],
         },

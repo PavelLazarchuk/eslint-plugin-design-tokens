@@ -128,6 +128,8 @@ const styles = { padding: '8px' }; // reported here
 
 Only `const` is followed, and only within the file — a `let`, an import or a call result is left alone. `as const` and `satisfies` are transparent, so `const styles = { padding: '8px' } as const` is read the same way.
 
+A value that picks between literals is read on every branch, so `color: active ? '#f00' : 'blue'` and `color: custom ?? '#123456'` report each literal they could end up as.
+
 Nothing is reported unless the value is a literal the linter can read in full — a string, a number, or a template literal with nothing interpolated into it: `theme.palette.primary.main` and a `${...}` interpolation pass untouched.
 
 A value containing `var(--...)` also passes the value rules, because it already comes from a token. `no-unknown-token-var` is the one rule that looks inside it, and once you tell it your namespace it reports a variable your design system does not define:
@@ -165,7 +167,7 @@ Numbers are read because that is how some values are written in a style object, 
 
 There is no autofix. Turning `'#ff0000'` into the right token needs a token map and a human decision about which token is right; a plugin guessing at that would be worse than the hardcode.
 
-Lengths are matched whole, and a shorthand is only read when its shape is unambiguous — `border`, `box-shadow`, `border-radius` and `transition` are, so each reports once for the whole declaration. Anything else (`font: bold 14px/1.5 Inter`) is left alone, because the rule cannot tell which part of it your system owns.
+Lengths are matched whole, and a shorthand is only read when its shape is unambiguous — `border`, `box-shadow`, `border-radius` and `transition` are, so each reports once for the whole declaration. Spacing is read part by part instead: every part of `margin`, `padding` or `gap` is a length of the same kind, so `padding: '8px 16px'` and `margin: 'calc(100% - 13px)'` report the first hardcoded length. Anything else (`font: bold 14px/1.5 Inter`) is left alone, because the rule cannot tell which part of it your system owns.
 
 Color is the exception, and it is the one case where the answer is known: a color always belongs to the system, and its syntax is recognisable wherever it sits. `no-hardcoded-colors` therefore reads inside the value — `linear-gradient(#fff, #000)`, `1px solid #ccc`, `drop-shadow(0 0 2px #000)`, and the fallback in `var(--brand, #fff)` — and reports the color it found rather than the value it was in.
 

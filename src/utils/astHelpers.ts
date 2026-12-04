@@ -325,6 +325,23 @@ function literalValue(node: AstNode): string | null {
     return null;
 }
 
+/** The literals a value may evaluate to: both arms of `a ? b : c`, both sides of `||`/`??`/`&&`. */
+function branchLiterals(expression: AstNode, out: AstNode[] = []): AstNode[] {
+    if (WRAPPER_EXPRESSIONS.has(expression.type))
+        return branchLiterals((expression as WrappedExpression).expression, out);
+
+    if (isType<ConditionalExpression>(expression, 'ConditionalExpression')) {
+        branchLiterals(expression.consequent, out);
+        branchLiterals(expression.alternate, out);
+    } else if (isType<LogicalExpression>(expression, 'LogicalExpression')) {
+        branchLiterals(expression.left, out);
+        branchLiterals(expression.right, out);
+    } else if (literalValue(expression) !== null) {
+        out.push(expression);
+    }
+    return out;
+}
+
 function collectFromObject(object: ObjectExpression, out: StyleDeclaration[]): void {
     for (const property of object.properties) {
         if (!isType<Property>(property, 'Property')) continue;
@@ -339,14 +356,28 @@ function collectFromObject(object: ObjectExpression, out: StyleDeclaration[]): v
         if (name === null || !property.loc) continue;
 
         const value = literalValue(property.value);
-        if (value === null) continue;
 
-        out.push({
-            property: normalizeProperty(name),
-            value: value.trim(),
-            node: property,
-            loc: property.loc,
-        });
+        if (value !== null) {
+            out.push({
+                property: normalizeProperty(name),
+                value: value.trim(),
+                node: property,
+                loc: property.loc,
+            });
+            continue;
+        }
+
+        for (const branch of branchLiterals(property.value)) {
+            const text = literalValue(branch);
+            if (text === null || !branch.loc) continue;
+
+            out.push({
+                property: normalizeProperty(name),
+                value: text.trim(),
+                node: property,
+                loc: branch.loc,
+            });
+        }
     }
 }
 

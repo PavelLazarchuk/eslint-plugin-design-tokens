@@ -1,5 +1,5 @@
 import { createStyleRule, docsUrl, stringArray } from '../utils/createStyleRule';
-import { DEFAULT_SPACING_PROPERTIES, isSpacingValue } from '../utils/spacingMatchers';
+import { DEFAULT_SPACING_PROPERTIES, findSpacing } from '../utils/spacingMatchers';
 
 export default createStyleRule({
     description: 'Disallow hardcoded spacing values in style objects and styled-components',
@@ -18,11 +18,16 @@ export default createStyleRule({
             (options.properties as string[]).map(entry => entry.toLowerCase())
         );
 
+        const isAllowed = (token: string) => allowlist.has(token.trim().toLowerCase());
+
         return declaration => {
             const { property, value } = declaration;
-            if (!properties.has(property)) return null;
-            if (allowlist.has(value.toLowerCase()) || !isSpacingValue(value)) return null;
-            return { messageId: 'hardcodedSpacing', data: { value, property } };
+            if (!properties.has(property) || isAllowed(value)) return null;
+
+            const found = findSpacing(value, isAllowed);
+            return found === null
+                ? null
+                : { messageId: 'hardcodedSpacing', data: { value: found, property } };
         };
     },
 });

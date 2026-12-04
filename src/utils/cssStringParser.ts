@@ -23,6 +23,7 @@ interface ParserState {
     end: number;
     interpolated: boolean;
     inComment: boolean;
+    commentStart: number;
 }
 
 function reset(state: ParserState): void {
@@ -57,6 +58,7 @@ export function parseCssDeclarations(node: AstNode): ParsedDeclaration[] {
         end: -1,
         interpolated: false,
         inComment: false,
+        commentStart: -1,
     };
 
     for (let index = 0; index < template.quasis.length; index += 1) {
@@ -71,11 +73,17 @@ export function parseCssDeclarations(node: AstNode): ParsedDeclaration[] {
             const position = base + offset;
 
             if (state.inComment) {
-                if (character === '/' && raw[offset - 1] === '*') state.inComment = false;
+                if (
+                    character === '/' &&
+                    raw[offset - 1] === '*' &&
+                    position >= state.commentStart + 3
+                )
+                    state.inComment = false;
                 continue;
             }
             if (character === '/' && raw[offset + 1] === '*') {
                 state.inComment = true;
+                state.commentStart = position;
                 continue;
             }
 
@@ -96,7 +104,7 @@ export function parseCssDeclarations(node: AstNode): ParsedDeclaration[] {
         }
 
         if (index < template.quasis.length - 1) {
-            if (state.buffer.trim() !== '') state.interpolated = true;
+            if (!state.inComment && state.buffer.trim() !== '') state.interpolated = true;
         } else {
             flush(state, out);
         }

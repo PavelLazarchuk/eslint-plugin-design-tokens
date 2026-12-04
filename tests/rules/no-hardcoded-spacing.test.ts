@@ -3,6 +3,11 @@ import { ruleTester } from '../ruleTester';
 
 ruleTester.run('no-hardcoded-spacing', rule, {
     valid: [
+        '<Box sx={{ padding: "var(--space-2) var(--space-4)" }} />',
+        '<Box sx={{ margin: "calc(100% - var(--gutter))" }} />',
+        '<Box sx={{ margin: "var(--space, 8px)" }} />',
+        '<Box sx={{ padding: "env(safe-area-inset-top, 20px)" }} />',
+        { code: '<Box sx={{ padding: "8px 16px" }} />', options: [{ allowlist: ['8px', '16px'] }] },
         // Theme tokens are expressions, not literals.
         '<Box sx={{ padding: theme.spacing(2) }} />',
         'styled.div`margin: ${theme.spacing(2)};`',
@@ -40,6 +45,38 @@ ruleTester.run('no-hardcoded-spacing', rule, {
         'notStyled.div`padding: 8px;`',
     ],
     invalid: [
+        ...[
+            ['<Box sx={{ padding: "8px 16px" }} />', '8px'],
+            ['<Box sx={{ padding: "0 16px" }} />', '16px'],
+            ['<Box sx={{ margin: "calc(100% - 13px)" }} />', '13px'],
+            ['<Box sx={{ margin: "clamp(1rem, 2vw, 24px)" }} />', '1rem'],
+            ['<Box sx={{ margin: "calc(8px*2)" }} />', '8px'],
+            ['<Box sx={{ margin: "calc(-1*4px)" }} />', '4px'],
+            ['styled.div`padding: 8px 16px;`', '8px'],
+        ].map(([code, value]) => ({
+            code: code as string,
+            errors: [
+                {
+                    messageId: 'hardcodedSpacing' as const,
+                    data: { value, property: code!.includes('margin') ? 'margin' : 'padding' },
+                },
+            ],
+        })),
+        {
+            code: 'styled.div`padding: 8px /* ${a} */; margin: 4px;`',
+            errors: [
+                { messageId: 'hardcodedSpacing', data: { value: '8px', property: 'padding' } },
+                { messageId: 'hardcodedSpacing', data: { value: '4px', property: 'margin' } },
+            ],
+        },
+        {
+            code: '<Box sx={{ padding: on ? "8px" : "16px", margin: x ?? "4px" }} />',
+            errors: [
+                { messageId: 'hardcodedSpacing', data: { value: '8px', property: 'padding' } },
+                { messageId: 'hardcodedSpacing', data: { value: '16px', property: 'padding' } },
+                { messageId: 'hardcodedSpacing', data: { value: '4px', property: 'margin' } },
+            ],
+        },
         {
             code: '<Box sx={{ padding: "8px" }} />',
             errors: [

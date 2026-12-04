@@ -6,11 +6,13 @@
 
 <!-- end auto-generated rule header -->
 
-Reports a string holding a single length in `px`, `rem` or `em` on a spacing property.
+Reports a length in `px`, `rem` or `em` on a spacing property: on its own, in any part of a shorthand, or as an operand of `calc()`, `min()`, `max()` or `clamp()`. The first such length is named in the report. A value that uses `var()` passes, as in every value rule.
 
 ```jsx
 /* ✗ incorrect */
 <Box sx={{ padding: '8px' }} />;
+<Box sx={{ padding: '0 16px' }} />;
+<Box sx={{ margin: 'calc(100% - 13px)' }} />;
 styled.div`
     margin-top: 1.5rem;
 `;
@@ -48,5 +50,7 @@ styled.div`
 ## Notes
 
 Property names are matched in kebab-case, and camelCase keys are normalised before the check — `marginTop` and `'margin-top'` are the same property.
+
+`allowlist` entries excuse a whole value or a single length inside one, so `allowlist: ['1px']` lets `padding: '1px 0'` through.
 
 Unitless values are never reported, so `margin: '0'` and MUI's `sx={{ p: 2 }}` spacing multipliers pass.
