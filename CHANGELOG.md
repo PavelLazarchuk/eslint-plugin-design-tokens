@@ -1,5 +1,15 @@
 # eslint-plugin-design-tokens
 
+## 1.7.1
+
+### Patch Changes
+
+- ed32199: The rules run under Oxlint as a JS plugin, and the README shows how.
+  
+  - The README's setup section has an `.oxlintrc.json` and an `oxlint.config.ts` that takes its rules from a preset. Oxlint does not read ESLint's preset configs, so the rules are listed rather than extended.
+  - CI runs every preset against Oxlint 1.98 on JSX and TSX samples and expects the same reports ESLint gives.
+  - The package description and keywords mention Oxlint, so the plugin turns up when you search npm for one.
+
 ## 1.7.0
 
 ### Minor Changes
