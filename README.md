@@ -81,6 +81,34 @@ Three configs ship, each in a flat and a legacy form:
 
 `recommended` is the one to start from: a warning is enough to stop new hardcodes without failing a build over the ones already there. `strict` is the same set once the backlog is gone. `all` is derived from the plugin's rule list rather than a curated one, so a rule added in a later release turns on with it.
 
+### Oxlint
+
+The rules run unchanged as an [Oxlint JS plugin](https://oxc.rs/docs/guide/usage/linter/js-plugins.html), with the same reports and the same options. Oxlint does not read ESLint's preset configs, so list the rules in `.oxlintrc.json`:
+
+```json
+{
+    "jsPlugins": ["eslint-plugin-design-tokens"],
+    "rules": {
+        "design-tokens/no-hardcoded-colors": "error",
+        "design-tokens/no-hardcoded-spacing": ["warn", { "ignorePropertyPattern": "^gap$" }]
+    }
+}
+```
+
+Or take the rules from a preset in `oxlint.config.ts`, which needs Oxlint to run under Node.js:
+
+```ts
+import { defineConfig } from 'oxlint';
+import designTokens from 'eslint-plugin-design-tokens';
+
+export default defineConfig({
+    jsPlugins: ['eslint-plugin-design-tokens'],
+    rules: designTokens.configs.recommended.rules,
+});
+```
+
+CI checks the plugin against Oxlint 1.98. Oxlint's JS plugin support is in alpha and not covered by semver, so pin Oxlint's version and recheck the plugin when you upgrade.
+
 ### Options every rule takes
 
 Alongside its own options, every rule reads `allowlistPatterns` and `ignorePropertyPattern` — regular expressions, written as strings, for the cases a list of exact values cannot name:

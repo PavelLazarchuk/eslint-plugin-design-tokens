@@ -33,6 +33,9 @@ jobs:
             - name: Build
               run: npm run build
 
+            - name: Plugin loads and reports under Oxlint
+              run: npm run compat:oxlint
+
             - name: Rule docs are up to date
               run: npm run docs:check
 

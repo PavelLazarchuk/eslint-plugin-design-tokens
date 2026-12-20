@@ -5,23 +5,9 @@
 import assert from 'node:assert/strict';
 import { Linter } from 'eslint';
 import plugin from '../dist/index.js';
+import { samples } from './compat-samples.mjs';
 
 const major = Number.parseInt(Linter.version, 10);
-
-const samples = [
-    {
-        code: 'styled.div`color: #fff;`',
-        expected: ['design-tokens/no-hardcoded-colors'],
-    },
-    {
-        code: '<Box sx={{ padding: "8px" }} />',
-        expected: ['design-tokens/no-hardcoded-spacing'],
-    },
-    {
-        code: 'const styles = { zIndex: 1300 };\n<Box sx={styles} />;',
-        expected: ['design-tokens/no-hardcoded-z-index'],
-    },
-];
 
 function verifyFlat(code, config) {
     return new Linter().verify(
