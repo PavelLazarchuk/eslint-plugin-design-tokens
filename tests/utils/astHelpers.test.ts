@@ -112,6 +112,14 @@ describe('isStyledObjectCall', () => {
         ['styled.div(base)', false],
         ['styled(Button)', false],
         ['makeStyles({ color: "red" })', false],
+        ['globalStyle("body", { color: "red" })', true],
+        ['styleVariants({ primary: { color: "red" } })', true],
+        ['styleVariants(data, () => ({ color: "red" }))', true],
+        ['styleVariants({ primary: "red" })', false],
+        ['recipe({ base: { color: "red" } })', true],
+        ['recipe({ defaultVariants: { color: "red" } })', false],
+        ['createStyles(() => ({ root: { color: "red" } }))', true],
+        ['createStyles(() => ({ root: "red" }))', false],
     ])('%s → %s', (code, expected) => {
         expect(isStyledObjectCall(find(code, 'CallExpression'))).toBe(expected);
     });

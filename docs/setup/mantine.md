@@ -39,6 +39,7 @@ If your design system has its own variables next to Mantine's, add their prefix 
 - `styles` is read slot by slot, whether it is an object or a function.
 - `rem(16)` and `theme.*` are expressions and pass.
 - `createTheme` is not read, so it is where the hardcoded values stay.
+- Mantine 6's `createStyles(theme => ({ root: { ... } }))` is read slot by slot, like the `styles` prop.
 
 ## Not checked
 

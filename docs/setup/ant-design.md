@@ -42,15 +42,14 @@ const { token } = theme.useToken();
 
 ## antd-style
 
-In `createStyles`, the `css` templates are checked and plain style objects are not:
+`createStyles` is read slot by slot, in both forms:
 
 ```js
-const useStyles = createStyles(({ css }) => ({
+const useStyles = createStyles(({ css, token }) => ({
     box: css`
         padding: 8px; /* reported */
     `,
-    card: { padding: '8px' }, // not checked
+    card: { padding: '8px' }, // reported
+    title: { color: token.colorTextHeading }, // fine
 }));
 ```
-
-Prefer the `css` form if you want those styles linted.

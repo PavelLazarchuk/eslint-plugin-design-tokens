@@ -17,7 +17,7 @@ Ready-made setups for your stack:
 - [**Mantine**](docs/setup/mantine.md) — `style` and `styles`, with `--mantine-*` CSS variables as the token namespace; style props are not covered yet.
 - [**styled-components**](docs/setup/styled-components.md) — templates, `.attrs` and `createGlobalStyle`, with the theme folder kept out.
 - [**emotion**](docs/setup/emotion.md) — the `css` prop in every form, `styled`, `css()` and `<Global>`.
-- [**vanilla-extract**](docs/setup/vanilla-extract.md) — `style()` in `.css.ts` files, with what is not covered yet.
+- [**vanilla-extract**](docs/setup/vanilla-extract.md) — `style`, `styleVariants`, `globalStyle` and `recipe` in `.css.ts` files.
 
 ```jsx
 <Box sx={{ color: '#ff0000', padding: '8px' }} />
@@ -99,21 +99,23 @@ Alongside its own options, every rule reads `allowlistPatterns` and `ignorePrope
 
 ## What gets checked
 
-| Source                     | Example                                              |
-| -------------------------- | ---------------------------------------------------- |
-| `sx` and `style` JSX props | `<Box sx={{ color: '#fff' }} />`                     |
-| `styles` JSX prop (antd)   | `<Card styles={{ body: { color: '#fff' } }} />`      |
-| `css` JSX prop, object     | `<div css={{ color: '#fff' }} />`                    |
-| `css` JSX prop, template   | ``<div css={css`color: #fff;`} />``                  |
-| `css` tagged templates     | ``const style = css`color: #fff;` ``                 |
-| `styled` template literals | ``styled.div`color: #fff;` ``                        |
-| `styled` style objects     | `styled.div({ color: '#fff' })`                      |
-| `styled` style functions   | `styled(Button)(({ theme }) => ({ color: '#fff' }))` |
-| `styled` after `.attrs`    | ``styled.div.attrs({ type: 'text' })`color: #fff;``` |
-| `css` and `style` objects  | `css({ color: '#fff' })`                             |
-| global and keyframe blocks | ``createGlobalStyle`color: #fff;` ``                 |
-| `sx` as a function         | `<Box sx={theme => ({ color: '#fff' })} />`          |
-| `sx` as an array           | `<Box sx={[base, active && { color: '#fff' }]} />`   |
+| Source                       | Example                                              |
+| ---------------------------- | ---------------------------------------------------- |
+| `sx` and `style` JSX props   | `<Box sx={{ color: '#fff' }} />`                     |
+| `styles` JSX prop (antd)     | `<Card styles={{ body: { color: '#fff' } }} />`      |
+| `css` JSX prop, object       | `<div css={{ color: '#fff' }} />`                    |
+| `css` JSX prop, template     | ``<div css={css`color: #fff;`} />``                  |
+| `css` tagged templates       | ``const style = css`color: #fff;` ``                 |
+| `styled` template literals   | ``styled.div`color: #fff;` ``                        |
+| `styled` style objects       | `styled.div({ color: '#fff' })`                      |
+| `styled` style functions     | `styled(Button)(({ theme }) => ({ color: '#fff' }))` |
+| `styled` after `.attrs`      | ``styled.div.attrs({ type: 'text' })`color: #fff;``` |
+| `css` and `style` objects    | `css({ color: '#fff' })`                             |
+| global and keyframe blocks   | ``createGlobalStyle`color: #fff;` ``                 |
+| `styleVariants` and `recipe` | `recipe({ base: { color: '#fff' } })`                |
+| `createStyles` slots         | `createStyles(() => ({ root: { color: '#fff' } }))`  |
+| `sx` as a function           | `<Box sx={theme => ({ color: '#fff' })} />`          |
+| `sx` as an array             | `<Box sx={[base, active && { color: '#fff' }]} />`   |
 
 Both `styled.<tag>` and `styled(Component)` forms are recognised, which covers styled-components and emotion alike, and MUI's `sx` and Ant Design's `style` are read the same way:
 
@@ -123,9 +125,11 @@ Both `styled.<tag>` and `styled(Component)` forms are recognised, which covers s
 <div css={{ fontSize: '14px' }} />                   {/* emotion css prop */}
 ```
 
-`css` is matched by name — `@emotion/react`, `@emotion/css` and `styled-components` all export it, and the import is not resolved. The same goes for `keyframes`, `createGlobalStyle` and `injectGlobal`, and for `style({ ... })`, which is how vanilla-extract writes a style object. `styled.div.attrs(...)` and `.withConfig(...)` are read as configuration, so the object handed to them is left alone and only the styles that follow are checked.
+`css` is matched by name — `@emotion/react`, `@emotion/css` and `styled-components` all export it, and the import is not resolved. The same goes for `keyframes`, `createGlobalStyle` and `injectGlobal`, and for `style({ ... })` and `globalStyle(selector, { ... })`, which is how vanilla-extract writes a style object. `styled.div.attrs(...)` and `.withConfig(...)` are read as configuration, so the object handed to them is left alone and only the styles that follow are checked.
 
 Every argument of a style call is read, so `styled.div(base, { color: '#fff' })` reports the second object as well as the first.
+
+`styleVariants`, `recipe` and `createStyles` are read by their shape, because not every object in them is a style. `styleVariants` reads each variant, or what its mapper returns when given one; `recipe` reads `base`, every variant option and each compound variant's `style`, and skips `defaultVariants`, which only names options. `createStyles`, from antd-style and Mantine 6, reads every slot that is a style object.
 
 Nested selectors and media queries are walked too, so `'&:hover': { color: '#fff' }` is not a hiding place.
 

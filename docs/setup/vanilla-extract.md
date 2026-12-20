@@ -1,6 +1,6 @@
 # Setup: vanilla-extract
 
-`style()` is read, selectors and media queries included. Other vanilla-extract APIs are not yet; see the list below before relying on it.
+`style`, `styleVariants`, `globalStyle` and `recipe` from `@vanilla-extract/recipes` are read, selectors and media queries included.
 
 vanilla-extract styles live in `.css.ts` files, so ESLint needs a TypeScript parser for them. The setup uses [`typescript-eslint`](https://typescript-eslint.io), which most TypeScript projects already have:
 
@@ -35,20 +35,25 @@ export const button = style({
 });
 
 export const card = style([base, { margin: '4px' }]); // reported: 4px
+
+export const tone = styleVariants({
+    primary: { color: vars.color.brand }, // fine
+    danger: { color: '#d00' }, // reported
+});
+
+globalStyle('body', { fontSize: '14px' }); // reported
+
+export const chip = recipe({
+    base: { borderRadius: '6px' }, // reported
+    variants: {
+        size: { sm: { padding: '4px' } }, // reported
+    },
+    compoundVariants: [{ variants: { size: 'sm' }, style: { margin: '2px' } }], // reported: 2px
+    defaultVariants: { size: 'sm' }, // not a style, not read
+});
 ```
 
 - Values from your theme contract, `vars.*`, are expressions and pass.
+- `styleVariants(data, mapper)` reads what `mapper` returns, not the data map.
 - `createTheme`, `createGlobalTheme` and `createThemeContract` are not read, so token definitions stay where they are.
-
-## Not checked yet
-
-These are not read, and hardcoded values in them pass:
-
-| API                                                  | Example                                     |
-| ---------------------------------------------------- | ------------------------------------------- |
-| `styleVariants`                                      | `styleVariants({ sm: { padding: '4px' } })` |
-| `globalStyle`                                        | `globalStyle('body', { fontSize: '14px' })` |
-| `recipe` from `@vanilla-extract/recipes`             | `recipe({ base: { borderRadius: '6px' } })` |
-| `defineProperties` from `@vanilla-extract/sprinkles` | `defineProperties({ properties: { ... } })` |
-
-`defineProperties` is where sprinkles' allowed values are declared, so it holds tokens by design. The other three are a gap, not a decision.
+- `defineProperties` from `@vanilla-extract/sprinkles` is not read either: it is where sprinkles' allowed values are declared, so it holds tokens by design.

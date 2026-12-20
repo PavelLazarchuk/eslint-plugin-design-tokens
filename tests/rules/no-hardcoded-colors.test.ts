@@ -65,6 +65,14 @@ ruleTester.run('no-hardcoded-colors', rule, {
 
         // A template with something in it is not a value the rule can read.
         '<Box sx={{ color: `${brand}` }} />',
+
+        // Recipe keys that pick options rather than style them.
+        'recipe({ variants: { color: { red: { color: vars.red } } }, defaultVariants: { color: "red" } })',
+        'recipe({ compoundVariants: [{ variants: { color: "red" }, style: { color: vars.red } }] })',
+        // The data map of styleVariants feeds the mapper; only what the mapper returns is a style.
+        'styleVariants({ primary: "blue" }, color => ({ color: vars[color] }))',
+        // A createStyles slot that is not a style object.
+        'createStyles(({ css }) => ({ box: css`color: ${token.colorPrimary};`, name: "red" }))',
     ],
     invalid: [
         {
@@ -132,6 +140,50 @@ ruleTester.run('no-hardcoded-colors', rule, {
         },
         {
             code: 'style({ color: "#fff" })',
+            errors: [{ messageId: 'hardcodedColor' }],
+        },
+        {
+            code: 'globalStyle("body", { color: "#fff" })',
+            errors: [{ messageId: 'hardcodedColor' }],
+        },
+        {
+            code: 'styleVariants({ primary: { color: "#fff" }, ghost: [base, { color: "#000" }] })',
+            errors: [
+                { messageId: 'hardcodedColor', data: { value: '#fff' } },
+                { messageId: 'hardcodedColor', data: { value: '#000' } },
+            ],
+        },
+        {
+            code: 'styleVariants(palette, value => ({ color: "#fff" }))',
+            errors: [{ messageId: 'hardcodedColor' }],
+        },
+        {
+            code: [
+                'recipe({',
+                '    base: { color: "#111" },',
+                '    variants: { tone: { dark: { color: "#222" }, light: [base, { color: "#333" }] } },',
+                '    compoundVariants: [{ variants: { tone: "dark" }, style: { color: "#444" } }],',
+                '    defaultVariants: { tone: "dark" },',
+                '})',
+            ].join('\n'),
+            errors: ['#111', '#222', '#333', '#444'].map(value => ({
+                messageId: 'hardcodedColor' as const,
+                data: { value },
+            })),
+        },
+        {
+            code: 'const config = { base: { color: "#fff" } }; recipe(config);',
+            errors: [{ messageId: 'hardcodedColor' }],
+        },
+        {
+            code: 'createStyles(({ token }) => ({ card: { color: "#fff", "&:hover": { color: "#000" } } }))',
+            errors: [
+                { messageId: 'hardcodedColor', data: { value: '#fff' } },
+                { messageId: 'hardcodedColor', data: { value: '#000' } },
+            ],
+        },
+        {
+            code: 'createStyles({ root: { color: "#fff" } })',
             errors: [{ messageId: 'hardcodedColor' }],
         },
         {

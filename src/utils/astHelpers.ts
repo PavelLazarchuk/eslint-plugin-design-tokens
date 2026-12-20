@@ -108,7 +108,11 @@ const CSS_FACTORY = 'css';
 
 const CSS_TAGS = new Set([CSS_FACTORY, 'keyframes', 'createGlobalStyle', 'injectGlobal']);
 
-const CSS_OBJECT_FACTORIES = new Set([...CSS_TAGS, 'style']);
+const CSS_OBJECT_FACTORIES = new Set([...CSS_TAGS, 'style', 'globalStyle']);
+
+const VARIANTS_FACTORY = 'styleVariants';
+const SLOTS_FACTORY = 'createStyles';
+const RECIPE_FACTORY = 'recipe';
 
 const STYLED_CONFIG_METHODS = new Set(['attrs', 'withConfig']);
 
@@ -248,11 +252,58 @@ function styleObjects(expression: AstNode | null, resolver?: ScopeProvider): Obj
     return out;
 }
 
+function propertyValues(object: ObjectExpression): [string, AstNode][] {
+    return object.properties.flatMap(property => {
+        if (!isType<Property>(property, 'Property')) return [];
+        const name = propertyName(property.key, property.computed);
+        return name === null ? [] : [[name, property.value] as [string, AstNode]];
+    });
+}
+
+function slotObjects(expression: AstNode | null, resolver?: ScopeProvider): ObjectExpression[] {
+    return styleObjects(expression, resolver).flatMap(map =>
+        propertyValues(map).flatMap(([, value]) => styleObjects(value, resolver))
+    );
+}
+
+function recipeObjects(expression: AstNode | null, resolver?: ScopeProvider): ObjectExpression[] {
+    return styleObjects(expression, resolver).flatMap(config =>
+        propertyValues(config).flatMap(([name, value]) => {
+            if (name === 'base') return styleObjects(value, resolver);
+            if (name === 'variants')
+                return styleObjects(value, resolver).flatMap(groups =>
+                    propertyValues(groups).flatMap(([, group]) => slotObjects(group, resolver))
+                );
+            if (name === 'compoundVariants')
+                return styleObjects(value, resolver).flatMap(compound =>
+                    propertyValues(compound).flatMap(([key, style]) =>
+                        key === 'style' ? styleObjects(style, resolver) : []
+                    )
+                );
+            return [];
+        })
+    );
+}
+
 function styleCallObjects(node: AstNode, resolver?: ScopeProvider): ObjectExpression[] {
     if (!isType<CallExpression>(node, 'CallExpression')) return [];
-    if (!isStyledFactory(node.callee) && !isCssObjectFactory(node.callee)) return [];
 
-    return node.arguments.flatMap(argument => styleObjects(argument, resolver));
+    const { callee, arguments: args } = node;
+    if (isStyledFactory(callee) || isCssObjectFactory(callee))
+        return args.flatMap(argument => styleObjects(argument, resolver));
+    if (!isType<Identifier>(callee, 'Identifier')) return [];
+
+    const [first = null, second = null] = args;
+    switch (callee.name) {
+        case VARIANTS_FACTORY:
+            return args.length > 1 ? styleObjects(second, resolver) : slotObjects(first, resolver);
+        case SLOTS_FACTORY:
+            return slotObjects(first, resolver);
+        case RECIPE_FACTORY:
+            return recipeObjects(first, resolver);
+        default:
+            return [];
+    }
 }
 
 export function isTargetProp(node: AstNode): boolean {
