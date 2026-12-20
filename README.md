@@ -2,12 +2,22 @@
 
 [![npm version](https://img.shields.io/npm/v/eslint-plugin-design-tokens.svg)](https://www.npmjs.com/package/eslint-plugin-design-tokens)
 [![npm downloads](https://img.shields.io/npm/dm/eslint-plugin-design-tokens.svg)](https://www.npmjs.com/package/eslint-plugin-design-tokens)
+[![CI](https://github.com/PavelLazarchuk/eslint-plugin-design-tokens/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/PavelLazarchuk/eslint-plugin-design-tokens/actions/workflows/ci.yml)
 
 A design system only holds if nobody reaches past it. This plugin flags the values that leak first — **colors**, **spacing**, **typography**, **shadows**, **radii**, **borders**, **transitions** and **z-index** — wherever they get written inline: `sx`, `style`, `styles`, the emotion `css` prop, and `styled` components.
 
 ```sh
 npm install --save-dev eslint-plugin-design-tokens
 ```
+
+Ready-made setups for your stack:
+
+- [**MUI**](docs/setup/mui.md) — `sx` and `styled()`, plus the `p`/`mt`/`px` shorthands, which need one option.
+- [**Ant Design**](docs/setup/ant-design.md) — `style` and `styles`, with `--ant-*` CSS variables as the token namespace.
+- [**Mantine**](docs/setup/mantine.md) — `style` and `styles`, with `--mantine-*` CSS variables as the token namespace; style props are not covered yet.
+- [**styled-components**](docs/setup/styled-components.md) — templates, `.attrs` and `createGlobalStyle`, with the theme folder kept out.
+- [**emotion**](docs/setup/emotion.md) — the `css` prop in every form, `styled`, `css()` and `<Global>`.
+- [**vanilla-extract**](docs/setup/vanilla-extract.md) — `style()` in `.css.ts` files, with what is not covered yet.
 
 ```jsx
 <Box sx={{ color: '#ff0000', padding: '8px' }} />
